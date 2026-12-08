@@ -51,7 +51,6 @@ return {
     "folke/trouble.nvim",
     cmd = "Trouble",
     opts = {},
-    lazy = true,
   },
 
   -- Persistence for nvim sessions (per workspace)
@@ -59,10 +58,9 @@ return {
     "folke/persistence.nvim",
     event = "BufReadPre", -- this will only start session saving when an actual file was opened
     opts = {},
-    lazy = true,
   },
 
-  { "nvzone/menu", lazy = true },
+  -- { "nvzone/menu", lazy = true },
 
   -- {
   --   "supermaven-inc/supermaven-nvim",
@@ -147,6 +145,7 @@ return {
   -- lazy.nvim
   {
     "folke/snacks.nvim",
+    priority = 1000,
     lazy = false,
     ---@type snacks.Config
     opts = {
@@ -190,7 +189,6 @@ return {
 
   {
     "sphamba/smear-cursor.nvim",
-    lazy = true,
     event = "InsertEnter",
     opts = {
       -- Smear cursor when switching buffers or windows.
@@ -246,7 +244,7 @@ return {
 
   {
     "ggml-org/llama.vim",
-    lazy = false,
+    event = "VeryLazy",
     init = function()
       vim.g.llama_config = {
         endpoint_fim = "http://192.168.0.146:8012/infill",
@@ -270,11 +268,16 @@ return {
         keymap_fim_accept_word = "<C-k>",
       }
     end,
+    config = function()
+      -- Replay the startup file's BufEnter (fired before load) so its context is collected
+      if vim.bo.buftype == "" then
+        vim.cmd "doautocmd <nomodeline> llama BufEnter"
+      end
+    end,
   },
 
   {
     "Bekaboo/dropbar.nvim",
-    lazy = true,
     -- no event/cmd/ft trigger: only loads when one of the keys below is pressed
     -- optional, but required for fuzzy finder support
     dependencies = {
