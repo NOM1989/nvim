@@ -11,7 +11,10 @@ return {
   -- These are some examples, uncomment them if you want to see them work!
   {
     "neovim/nvim-lspconfig",
-    opts = require "configs.lspconfig",
+    -- Must use `config` here over `require`.
+    config = function()
+      require "configs.lspconfig"
+    end,
   },
 
   -- blink.cmp (also disables nvim-cmp)

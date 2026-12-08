@@ -18,14 +18,17 @@ local servers = {
   lua_ls = {},
   bashls = {},
 
-  pyright = {
-    settings = {
-      pyright = {
-        -- Using Ruff's import organiser instead
-        disableOrganizeImports = true,
-      },
-    },
-  },
+  -- pyright = {
+  --   settings = {
+  --     pyright = {
+  --       -- Using Ruff's import organiser instead
+  --       disableOrganizeImports = true,
+  --       disableTaggedHints = false,
+  --     },
+  --   },
+  -- },
+  ty = {},
+  ruff = {}, -- see after/lsp/ruff.lua
 
   jdtls = {
     -- Course code has no build file, so root on nvim's cwd (open nvim inside the
@@ -61,7 +64,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
       return
     end
     if client.name == "ruff" then
-      -- Disable hover in favor of Pyright
+      -- Disable hover in favor of ty
       client.server_capabilities.hoverProvider = false
     end
   end,
@@ -86,6 +89,6 @@ vim.diagnostic.config {
 -- End of custom format
 
 for name, opts in pairs(servers) do
-  vim.lsp.enable(name) -- nvim v0.11.0 or above required
-  vim.lsp.config(name, opts) -- nvim v0.11.0 or above required
+  vim.lsp.config(name, opts)
+  vim.lsp.enable(name)
 end
