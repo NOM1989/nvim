@@ -20,7 +20,8 @@ M.base46 = {
 }
 
 M.nvdash = {
-  load_on_startup = true,
+  -- Don't load nvdash for scratch buffers
+  load_on_startup = not vim.env.NVIM_SCRATCH,
   header = {
     "███╗   ██╗ ██████╗ ███╗   ███╗",
     "████╗  ██║██╔═══██╗████╗ ████║",
