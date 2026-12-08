@@ -14,8 +14,8 @@ return {
     opts = require "configs.lspconfig",
   },
 
-  -- test new blink
-  -- { import = "nvchad.blink.lazyspec" },
+  -- blink.cmp (also disables nvim-cmp)
+  { import = "nvchad.blink.lazyspec" },
 
   {
     "nvim-treesitter/nvim-treesitter",
@@ -77,44 +77,27 @@ return {
   -- },
 
   {
-    "hrsh7th/nvim-cmp",
-    dependencies = {
-
-      {
-        "hrsh7th/cmp-cmdLine",
-        event = "CmdlineEnter",
-        config = function()
-          local cmp = require "cmp"
-
-          cmp.setup.cmdline("/", {
-            mapping = cmp.mapping.preset.cmdline(),
-            sources = { { name = "buffer" } },
-          })
-
-          cmp.setup.cmdline(":", {
-            mapping = cmp.mapping.preset.cmdline(),
-            sources = cmp.config.sources({
-              { name = "path" },
-            }, {
-              {
-                name = "cmdline",
-                option = {
-                  ignore_cmds = { "Man", "!" },
-                },
-              },
-            }),
-          })
-        end,
-      },
-
-      {
-        "MeanderingProgrammer/render-markdown.nvim",
-        config = function()
-          local cmp = require "cmp"
-
-          cmp.setup {
-            sources = cmp.config.sources { { name = "render-markdown" } },
-          }
+    "saghen/blink.cmp",
+    opts = {
+      cmdline = {
+        completion = {
+          menu = { auto_show = true },
+          list = { selection = { preselect = false, auto_insert = true } },
+        },
+        sources = function()
+          local type = vim.fn.getcmdtype()
+          if type == "/" or type == "?" then
+            return { "buffer" }
+          end
+          if type == ":" then
+            -- skip completion for :Man and :! (slow / noisy)
+            local line = vim.fn.getcmdline()
+            if line:match "^%s*Man%s" or line:match "^%s*!" then
+              return {}
+            end
+            return { "cmdline", "path" }
+          end
+          return {}
         end,
       },
     },
@@ -122,12 +105,15 @@ return {
 
   {
     "MeanderingProgrammer/render-markdown.nvim",
+    ft = { "markdown" },
     -- dependencies = { "nvim-treesitter/nvim-treesitter", "echasnovski/mini.nvim" }, -- if you use the mini.nvim suite
     -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'echasnovski/mini.icons' }, -- if you use standalone mini plugins
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" }, -- if you prefer nvim-web-devicons
     ---@module 'render-markdown'
     ---@type render.md.UserConfig
-    opts = {},
+    opts = {
+      completions = { blink = { enabled = true } },
+    },
   },
 
   -- {
