@@ -43,6 +43,16 @@ map("i", "<C-BS>", "<C-w>", { desc = "Delete word" })
 -- Change windows
 map("n", "<leader><leader>", "<C-W><C-W>", { desc = "Previous window" })
 
+-- Close LSP popups (hover, diagnostics) and clear search highlights
+map("n", "<Esc>", function()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.w[win].lsp_floating_bufnr and vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+  end
+  vim.cmd "nohlsearch"
+end, { desc = "Close popups and clear highlights" })
+
 -- Make :Q and :Qa behave like :q and :qa
 vim.cmd('cnoreabbrev Q q')
 vim.cmd('cnoreabbrev Qa qa')
