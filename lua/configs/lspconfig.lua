@@ -71,22 +71,113 @@ vim.api.nvim_create_autocmd("LspAttach", {
   desc = "LSP: Disable hover capability from Ruff",
 })
 
--- custom diagnostic format, not sure why this didnt work in init.lua but here we are.
-local diagnostic_formatter = function(diagnostic)
-  -- gsub is to remove a . if present at end of source
-  return string.format("%s [%s]", diagnostic.message, diagnostic.source:gsub("%.$", ""))
+-- Diagnostic display --
+
+local severity = vim.diagnostic.severity
+local diagnostic_icons = {
+  [severity.ERROR] = "󰅙",
+  [severity.WARN] = "⚠",
+  [severity.INFO] = "󰋼",
+  [severity.HINT] = "󰌵",
+}
+local virtual_text_hl = {
+  [severity.ERROR] = "DiagnosticVirtualTextError",
+  [severity.WARN] = "DiagnosticVirtualTextWarn",
+  [severity.INFO] = "DiagnosticVirtualTextInfo",
+  [severity.HINT] = "DiagnosticVirtualTextHint",
+}
+
+local function styled_hl(base, suffix, attrs)
+  local name = base .. suffix
+  local hl = vim.api.nvim_get_hl(0, { name = base, link = false })
+  vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", hl, attrs))
+  return name
 end
+
+-- `quoted` names in bold, [source] in italics
+local function message_chunks(diagnostic)
+  local hl = virtual_text_hl[diagnostic.severity]
+  local bold = styled_hl(hl, "Emphasis", { bold = true })
+  local text = diagnostic.message
+
+  local chunks = {}
+  local pos = 1
+  for before, quoted, next_pos in text:gmatch "()`([^`]+)`()" do
+    if before > pos then
+      table.insert(chunks, { text:sub(pos, before - 1), hl })
+    end
+    table.insert(chunks, { quoted, bold })
+    pos = next_pos
+  end
+  if pos <= #text then
+    table.insert(chunks, { text:sub(pos), hl })
+  end
+
+  if diagnostic.source then
+    local italic = styled_hl(hl, "Source", { italic = true })
+    table.insert(chunks, { " ", hl })
+    table.insert(chunks, { "[" .. diagnostic.source:gsub("%.$", "") .. "]", italic })
+  end
+  return chunks
+end
+
+-- Built-in virtual_text can't highlight part of a message
+vim.diagnostic.handlers.styled_virtual_text = {
+  show = function(namespace, bufnr, diagnostics, _)
+    if not vim.api.nvim_buf_is_loaded(bufnr) then
+      return
+    end
+    local ns = vim.diagnostic.get_namespace(namespace)
+    ns.user_data.styled_virtual_text_ns = ns.user_data.styled_virtual_text_ns
+      or vim.api.nvim_create_namespace("styled_virtual_text_" .. ns.name)
+    local extmark_ns = ns.user_data.styled_virtual_text_ns
+    vim.api.nvim_buf_clear_namespace(bufnr, extmark_ns, 0, -1)
+
+    local by_line = {}
+    for _, d in ipairs(diagnostics) do
+      by_line[d.lnum] = by_line[d.lnum] or {}
+      table.insert(by_line[d.lnum], d)
+    end
+
+    local line_count = vim.api.nvim_buf_line_count(bufnr)
+    for lnum, line_diagnostics in pairs(by_line) do
+      table.sort(line_diagnostics, function(a, b)
+        return a.severity < b.severity
+      end)
+      local chunks = { { "  " } }
+      for _, d in ipairs(line_diagnostics) do
+        local hl = virtual_text_hl[d.severity]
+        table.insert(chunks, { "  " .. diagnostic_icons[d.severity] .. " ", hl })
+        vim.list_extend(chunks, message_chunks(d))
+      end
+      vim.api.nvim_buf_set_extmark(bufnr, extmark_ns, math.min(lnum, line_count - 1), 0, {
+        virt_text = chunks,
+        hl_mode = "combine",
+      })
+    end
+  end,
+  hide = function(namespace, bufnr)
+    local ns = vim.diagnostic.get_namespace(namespace)
+    if ns.user_data.styled_virtual_text_ns and vim.api.nvim_buf_is_valid(bufnr) then
+      vim.api.nvim_buf_clear_namespace(bufnr, ns.user_data.styled_virtual_text_ns, 0, -1)
+    end
+  end,
+}
 
 vim.diagnostic.config {
   -- see :help vim.diagnostic.config()
-  virtual_text = {
-    format = diagnostic_formatter,
+  virtual_text = false,
+  styled_virtual_text = true,
+  signs = { text = diagnostic_icons },
+  float = {
+    format = function(diagnostic)
+      return (diagnostic.message:gsub("`", ""))
+    end,
   },
-  signs = true,
   -- update_in_insert = false,
   severity_sort = true,
 }
--- End of custom format
+-- End of diagnostic display
 
 for name, opts in pairs(servers) do
   vim.lsp.config(name, opts)
