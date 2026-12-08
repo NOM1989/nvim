@@ -26,3 +26,16 @@ autocmd({ 'VimLeave', 'VimSuspend' }, {
 o.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,terminal"
 
 o.winborder = "rounded"
+
+-- Polyfill: nvim 0.13 removed vim.lsp.util._get_line_byte_from_position,
+-- which NvChad's renamer (nvchad.lsp.renamer) still calls.
+if not vim.lsp.util._get_line_byte_from_position then
+  vim.lsp.util._get_line_byte_from_position = function(bufnr, position, position_encoding)
+    local col = position.character
+    if col == 0 then
+      return 0
+    end
+    local line = vim.api.nvim_buf_get_lines(bufnr, position.line, position.line + 1, false)[1] or ""
+    return vim.str_byteindex(line, position_encoding or "utf-16", col, false)
+  end
+end
