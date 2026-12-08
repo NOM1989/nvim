@@ -55,13 +55,14 @@ map("n", "<Up>", "gk", { desc = "Navigate display line up" })
 map("n", "<Down>", "gj", { desc = "Navigate display line down" })
 
 -- Handle multiple cursors
--- v0.13 repurposed <C-LeftMouse> from "LSP go to definition" (via tagfunc)
--- to "toggle multicursor". Move multicursor to <C-S-LeftMouse> and restore
--- <C-LeftMouse> to jump-to-definition.
-map("n", "<C-LeftMouse>", function()
+map({ "n", "v" }, "<C-LeftMouse>", function()
   local pos = vim.fn.getmousepos()
   if pos.winid == 0 then
     return
+  end
+  -- Leave Visual mode first so moving the cursor doesn't extend the selection.
+  if vim.fn.mode():match "[vV\22]" then
+    vim.cmd "normal! \27"
   end
   vim.api.nvim_set_current_win(pos.winid)
   vim.api.nvim_win_set_cursor(pos.winid, { pos.line, math.max(pos.column - 1, 0) })
@@ -72,6 +73,10 @@ end, { desc = "LSP go to definition (Ctrl-click)" })
 -- user mappings, so this falls through to the builtin multicursor toggle
 -- instead of recursing into the override above.
 -- map("n", "<C-S-LeftMouse>", "<C-LeftMouse>", { desc = "Toggle multicursor (Ctrl-Shift-click)", remap = false })
+
+map("n", "<leader>mc", function()
+  vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace "nvim.multicursor", 0, -1)
+end, { desc = "Clear multicursors" })
 
 -- Java / JOGL: jc and j are scripts in ~/.local/bin (jogamp-fat.jar classpath + --add-exports)
 local function java_runner(cmd)
