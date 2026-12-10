@@ -34,6 +34,13 @@ return {
         "java",
         "glsl",
         "nix",
+        "ruby",
+        "embedded_template",
+        "yaml",
+        "javascript",
+        "scss",
+        "sql",
+        "bash",
       },
     },
   },
@@ -63,6 +70,26 @@ return {
   },
 
   { "nvzone/menu", lazy = true },
+
+  -- Rails navigation: :A/:R alternates, gf on partials, :Emodel, :Rails
+  -- Not lazy-loaded by ft, or it misses Rails app detection on the first buffer
+  { "tpope/vim-rails", lazy = false },
+
+  -- Auto-insert `end` after def/do/if/class
+  {
+    "RRethy/nvim-treesitter-endwise",
+    event = { "BufReadPost", "BufNewFile" },
+  },
+
+  -- Overrides NvChad's config to also enable friendly-snippets' Rails/RSpec sets
+  {
+    "L3MON4D3/LuaSnip",
+    config = function(_, opts)
+      require("luasnip").config.set_config(opts)
+      require "nvchad.configs.luasnip"
+      require("luasnip").filetype_extend("ruby", { "rails", "rspec" })
+    end,
+  },
 
   -- {
   --   "supermaven-inc/supermaven-nvim",

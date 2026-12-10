@@ -15,6 +15,9 @@ local options = {
     java = { "google-java-format" },
     glsl = { "clang-format" },
     nix = { "alejandra" },
+    -- ruby-lsp runs RuboCop from the project's bundle
+    ruby = { lsp_format = "prefer" },
+    eruby = { "erb_format" },
   },
 
   formatters = {
@@ -23,7 +26,6 @@ local options = {
   },
 
   -- Old ones:
-  -- ruby = { "rubocop" },
   -- -- haml = { "haml_lint" },
   -- ["*"] = { "codespell" },
 

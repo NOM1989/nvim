@@ -4,7 +4,6 @@ require("nvchad.configs.lspconfig").defaults()
 --   "astro",
 --   "ts_ls",
 --   "clangd",
---   "solargraph",
 --   "jdtls",
 --   "hls",
 --   "prismals",
@@ -60,6 +59,23 @@ local servers = {
   },
 
   glsl_analyzer = {},
+
+  ruby_lsp = {
+    init_options = {
+      -- Use the RuboCop/Standard pinned in the project's Gemfile
+      formatter = "auto",
+      -- "rubocop" hands linting to RuboCop's own add-on, which reports
+      -- diagnostics against stale text after edits (bogus offenses / cop
+      -- crashes until restart). ruby-lsp's built-in integration stays in sync.
+      linters = { "rubocop_internal" },
+      addonSettings = {
+        ["Ruby LSP Rails"] = { enablePendingMigrationsPrompt = false },
+      },
+    },
+  },
+
+  -- ERB-aware HTML (npm i -g @herb-tools/language-server)
+  herb_ls = {},
 }
 
 -- Custom config --
