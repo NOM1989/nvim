@@ -33,6 +33,7 @@ return {
         "markdown_inline",
         "java",
         "glsl",
+        "nix",
       },
     },
   },

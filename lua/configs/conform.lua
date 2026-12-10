@@ -14,6 +14,7 @@ local options = {
     zsh = { "beautysh" },
     java = { "google-java-format" },
     glsl = { "clang-format" },
+    nix = { "alejandra" },
   },
 
   formatters = {

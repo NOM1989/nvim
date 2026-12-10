@@ -17,6 +17,8 @@ local servers = {
   cssls = {},
   lua_ls = {},
   bashls = {},
+  -- Nix (formatting is alejandra via conform)
+  nil_ls = {},
 
   pyright = {
     settings = {
