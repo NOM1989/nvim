@@ -1,6 +1,14 @@
 vim.g.base46_cache = vim.fn.stdpath "data" .. "/base46/"
 vim.g.mapleader = " "
 
+-- compat: nvim 0.13 removed vim.lsp.util._get_line_byte_from_position (replaced by vim.pos.lsp),
+-- but NvChad's ui renamer still calls it. Remove once NvChad/ui is updated.
+if not vim.lsp.util._get_line_byte_from_position and vim.pos and vim.pos.lsp then
+  vim.lsp.util._get_line_byte_from_position = function(bufnr, position, position_encoding)
+    return vim.pos.lsp(bufnr, position, position_encoding).col
+  end
+end
+
 -- bootstrap lazy and all plugins
 local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
 
