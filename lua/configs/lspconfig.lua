@@ -85,7 +85,9 @@ vim.diagnostic.config {
 }
 -- End of custom format
 
+-- Config must come before enable: once nvim has started, enable() immediately
+-- attaches to open buffers, so the server would launch without these opts.
 for name, opts in pairs(servers) do
-  vim.lsp.enable(name) -- nvim v0.11.0 or above required
   vim.lsp.config(name, opts) -- nvim v0.11.0 or above required
+  vim.lsp.enable(name) -- nvim v0.11.0 or above required
 end
