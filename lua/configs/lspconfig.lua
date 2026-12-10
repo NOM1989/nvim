@@ -35,8 +35,17 @@ local servers = {
       local build_markers = { "pom.xml", "build.gradle", "build.gradle.kts", "gradlew", "mvnw" }
       on_dir(vim.fs.root(bufnr, build_markers) or vim.fn.getcwd())
     end,
+    -- jdtls >= 1.63 needs Java 25 to run itself (exits with code 13 on 21).
+    -- Only the server process uses this; the launcher falls back to `java` if it's missing.
+    cmd_env = { JAVA_HOME = "/usr/lib/jvm/java-25-openjdk-amd64" },
     settings = {
       java = {
+        configuration = {
+          -- Still compile/check course code against the system JDK 21
+          runtimes = {
+            { name = "JavaSE-21", path = "/usr/lib/jvm/java-21-openjdk-amd64", default = true },
+          },
+        },
         project = {
           -- Jars for build-file-less projects (VSCode's "Configure Classpath")
           referencedLibraries = { vim.fn.expand "~/jogl26/jogamp-fat.jar" },
