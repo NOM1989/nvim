@@ -9,6 +9,15 @@ if not vim.lsp.util._get_line_byte_from_position and vim.pos and vim.pos.lsp the
   end
 end
 
+-- fix: NvChad's renamer doesn't return after a nil prepareRename result, then indexes nil.
+-- Load the upstream file with the missing `return` added. Remove once NvChad/ui fixes it.
+package.preload["nvchad.lsp.renamer"] = function()
+  local file = vim.api.nvim_get_runtime_file("lua/nvchad/lsp/renamer.lua", false)[1]
+  local src = table.concat(vim.fn.readfile(file), "\n")
+  src = src:gsub("if err or not result then\n(%s*)cb%(cword%)\n", "if err or not result then\n%1cb(cword)\n%1return\n", 1)
+  return assert(loadstring(src, "@" .. file))()
+end
+
 -- bootstrap lazy and all plugins
 local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
 

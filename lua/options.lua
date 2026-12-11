@@ -26,3 +26,22 @@ autocmd({ 'VimLeave', 'VimSuspend' }, {
 o.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,terminal"
 
 o.winborder = "rounded"
+
+-- Hide the command line until it's used, and have it take the statusline's row while active
+o.cmdheight = 0
+autocmd("CmdlineEnter", {
+  callback = function()
+    o.laststatus = 0
+  end,
+})
+autocmd("CmdlineLeave", {
+  callback = function()
+    o.laststatus = 3
+  end,
+})
+
+-- Experimental redesigned message/cmdline UI (Neovim 0.12+): no more "Press ENTER" prompts.
+-- Messages go to a small floating window in the bottom-right, since the cmdline is hidden.
+require("vim._core.ui2").enable {
+  msg = { targets = "msg" },
+}
