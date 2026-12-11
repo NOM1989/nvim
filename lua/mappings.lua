@@ -4,8 +4,8 @@ require "nvchad.mappings"
 
 local map = vim.keymap.set
 
-map("n", ";", ":", { desc = "CMD enter command mode" })
-map("i", "jk", "<ESC>")
+-- map("n", ";", ":", { desc = "CMD enter command mode" })
+-- map("i", "jk", "<ESC>")
 
 -- map({ "n", "i", "v" }, "<C-s>", "<cmd> w <cr>")
 
@@ -38,7 +38,7 @@ map("n", "<A-Down>", "ddp", {desc = "Move line down"} )
 map("v", "<A-Up>", ":m-2<CR>gv=gv", { desc = "Move line up" })
 map("v", "<A-Down>", ":m'>+<CR>gv=gv", { desc = "Move line down" })
 
-map("i", "<C-BS>", "<C-w>", { desc = "Delete word" })
+-- map("i", "<C-BS>", "<C-w>", { desc = "Delete word" })
 
 -- Change windows
 map("n", "<leader><leader>", "<C-W><C-W>", { desc = "Previous window" })

@@ -22,11 +22,23 @@ vim.filetype.add {
   },
 }
 
+-- Open Nvdash when the last real buffer is closed.
+-- (Used to read vim.t.bufs, but that only exists while NvChad's tabufline is enabled.)
 vim.api.nvim_create_autocmd("BufDelete", {
   callback = function()
-    local bufs = vim.t.bufs
-    if #bufs == 1 and vim.api.nvim_buf_get_name(bufs[1]) == "" then
-      vim.cmd "Nvdash"
-    end
+    -- BufDelete fires before the buffer is gone, so check once it's actually deleted
+    vim.schedule(function()
+      local bufs = vim.tbl_filter(function(b)
+        return vim.bo[b].buflisted
+      end, vim.api.nvim_list_bufs())
+      if
+        #bufs == 1
+        and vim.api.nvim_buf_get_name(bufs[1]) == ""
+        and not vim.bo[bufs[1]].modified
+        and vim.bo.filetype ~= "nvdash"
+      then
+        vim.cmd "Nvdash"
+      end
+    end)
   end,
 })

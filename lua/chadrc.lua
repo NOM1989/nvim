@@ -13,6 +13,13 @@ M.base46 = {
   -- 	["@comment"] = { italic = true },
   -- },
 
+  -- Give the winbar (dropbar breadcrumbs) the statusline's background so it
+  -- stands apart from the buffer; dimmer text in non-focused windows
+  hl_override = {
+    WinBar = { bg = "statusline_bg" },
+    WinBarNC = { bg = "statusline_bg", fg = "grey_fg" },
+  },
+
   hl_add = {
     llama_hl_fim_hint = { fg = "grey_fg", italic = true },
     llama_hl_fim_info = { fg = "light_grey" },
@@ -62,6 +69,7 @@ M.nvdash = {
 }
 M.ui = {
   tabufline = {
+    enabled = false,
     lazyload = false,
     order = { "treeOffset", "buffers", "tabs" },
   },
@@ -73,8 +81,24 @@ M.ui = {
     },
   },
   statusline = {
-    order = { "mode", "file", "git", "%=", "lsp_msg", "%=", "diagnostics", "lsp", "cwd", "file_pct" },
+    order = { "file", "git", "%=", "lsp_msg", "%=", "diagnostics", "lsp", "cwd", "file_pct" },
     modules = {
+      -- File path relative to the project (cwd), showing at most the two
+      -- parent directories, e.g. source/source/file; just the name at the root
+      file = function()
+        local utils = require "nvchad.stl.utils"
+        local sep_r = utils.separators[require("nvconfig").ui.statusline.separator_style or "default"].right
+        local icon, name = unpack(utils.file())
+        local path = vim.api.nvim_buf_get_name(utils.stbufnr())
+
+        if path ~= "" then
+          local rel = vim.fs.relpath(vim.uv.cwd(), path) or path
+          local parts = vim.split(rel, "/", { trimempty = true })
+          name = table.concat(parts, "/", math.max(1, #parts - 2))
+        end
+
+        return "%#St_file# " .. icon .. " " .. name .. " %#St_file_sep#" .. sep_r
+      end,
       file_pct = "%#St_pos_sep#%#St_pos_icon# %#St_pos_text# %p%% ",
     },
   },

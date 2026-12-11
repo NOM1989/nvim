@@ -4,7 +4,6 @@ require("nvchad.configs.lspconfig").defaults()
 --   "astro",
 --   "ts_ls",
 --   "clangd",
---   "solargraph",
 --   "jdtls",
 --   "hls",
 --   "prismals",
@@ -17,6 +16,8 @@ local servers = {
   cssls = {},
   lua_ls = {},
   bashls = {},
+  -- Nix (formatting is alejandra via conform)
+  nil_ls = {},
 
   -- pyright = {
   --   settings = {
@@ -38,8 +39,17 @@ local servers = {
       local build_markers = { "pom.xml", "build.gradle", "build.gradle.kts", "gradlew", "mvnw" }
       on_dir(vim.fs.root(bufnr, build_markers) or vim.fn.getcwd())
     end,
+    -- jdtls >= 1.63 needs Java 25 to run itself (exits with code 13 on 21).
+    -- Only the server process uses this; the launcher falls back to `java` if it's missing.
+    cmd_env = { JAVA_HOME = "/usr/lib/jvm/java-25-openjdk-amd64" },
     settings = {
       java = {
+        configuration = {
+          -- Still compile/check course code against the system JDK 21
+          runtimes = {
+            { name = "JavaSE-21", path = "/usr/lib/jvm/java-21-openjdk-amd64", default = true },
+          },
+        },
         project = {
           -- Jars for build-file-less projects (VSCode's "Configure Classpath")
           referencedLibraries = { vim.fn.expand "~/jogl26/jogamp-fat.jar" },
@@ -52,6 +62,23 @@ local servers = {
   },
 
   glsl_analyzer = {},
+
+  ruby_lsp = {
+    init_options = {
+      -- Use the RuboCop/Standard pinned in the project's Gemfile
+      formatter = "auto",
+      -- "rubocop" hands linting to RuboCop's own add-on, which reports
+      -- diagnostics against stale text after edits (bogus offenses / cop
+      -- crashes until restart). ruby-lsp's built-in integration stays in sync.
+      linters = { "rubocop_internal" },
+      addonSettings = {
+        ["Ruby LSP Rails"] = { enablePendingMigrationsPrompt = false },
+      },
+    },
+  },
+
+  -- ERB-aware HTML (npm i -g @herb-tools/language-server)
+  herb_ls = {},
 }
 
 -- Custom config --
@@ -179,6 +206,8 @@ vim.diagnostic.config {
 }
 -- End of diagnostic display
 
+-- Config must come before enable: once nvim has started, enable() immediately
+-- attaches to open buffers, so the server would launch without these opts.
 for name, opts in pairs(servers) do
   vim.lsp.config(name, opts)
   vim.lsp.enable(name)
