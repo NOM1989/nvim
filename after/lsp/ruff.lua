@@ -19,6 +19,8 @@ return {
     settings = {
       -- Editor only; conform still organises imports
       lint = { ignore = { "I001" } },
+      -- ty already reports these; avoid duplicates
+      showSyntaxErrors = false,
     },
   },
   handlers = {

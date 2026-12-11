@@ -50,8 +50,12 @@ map("n", "<Esc>", function()
       vim.api.nvim_win_close(win, true)
     end
   end
+  -- exists() is 0 until llama's autoload is sourced, so this is safe before it loads
+  if vim.fn.exists "*llama#inst_cancel" == 1 then
+    vim.fn["llama#inst_cancel"]()
+  end
   vim.cmd "nohlsearch"
-end, { desc = "Close popups and clear highlights" })
+end, { desc = "Close popups, cancel llama instruct, clear highlights" })
 
 -- Make :Q and :Qa behave like :q and :qa
 vim.cmd('cnoreabbrev Q q')

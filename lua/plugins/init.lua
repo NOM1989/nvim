@@ -266,6 +266,7 @@ return {
         keymap_fim_accept_full = "<C-l>",
         keymap_fim_accept_line = "<C-Tab>",
         keymap_fim_accept_word = "<C-k>",
+        keymap_inst_cancel = "", -- called from <Esc> mapping instead
       }
     end,
     config = function()
