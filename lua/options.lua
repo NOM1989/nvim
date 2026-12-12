@@ -2,7 +2,6 @@ require "nvchad.options"
 
 local o = vim.o
 
-o.number = true
 o.relativenumber = true
 o.scrolloff = 7
 
@@ -17,10 +16,11 @@ if g.neovide then
 end
 
 local autocmd = vim.api.nvim_create_autocmd
+local group = vim.api.nvim_create_augroup("user_options", { clear = true })
 
 -- Restore cursor to Beam (blinking) on leave.
 autocmd({ 'VimLeave', 'VimSuspend' }, {
-  pattern = { '*' },
+  group = group,
   callback = function()
     o.guicursor = "a:ver100,a:blinkon1"
   end
@@ -32,11 +32,13 @@ o.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,terminal"
 o.cmdheight = 0
 o.showcmdloc = "statusline"
 autocmd("CmdlineEnter", {
+  group = group,
   callback = function()
     o.laststatus = 0
   end,
 })
 autocmd("CmdlineLeave", {
+  group = group,
   callback = function()
     o.laststatus = 3
   end,

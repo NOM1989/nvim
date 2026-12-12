@@ -1,7 +1,8 @@
 local autocmd = vim.api.nvim_create_autocmd
+local group = vim.api.nvim_create_augroup("user_autocmds", { clear = true })
 
 autocmd("BufReadPost", {
-  pattern = "*",
+  group = group,
   callback = function()
     local line = vim.fn.line "'\""
     if
@@ -24,7 +25,8 @@ vim.filetype.add {
 
 -- Open Nvdash when the last real buffer is closed.
 -- (Used to read vim.t.bufs, but that only exists while NvChad's tabufline is enabled.)
-vim.api.nvim_create_autocmd("BufDelete", {
+autocmd("BufDelete", {
+  group = group,
   callback = function()
     -- BufDelete fires before the buffer is gone, so check once it's actually deleted
     vim.schedule(function()
@@ -43,19 +45,13 @@ vim.api.nvim_create_autocmd("BufDelete", {
   end,
 })
 
--- Keep statusline recording/search modules current
-autocmd("RecordingEnter", { command = "redrawstatus" })
+-- Keep statusline recording module current (search updates on cursor move already)
+autocmd("RecordingEnter", { group = group, command = "redrawstatus" })
 autocmd("RecordingLeave", {
+  group = group,
   callback = function()
     vim.schedule(function()
       vim.cmd.redrawstatus()
     end)
-  end,
-})
-autocmd("CursorMoved", {
-  callback = function()
-    if vim.v.hlsearch == 1 then
-      vim.cmd.redrawstatus()
-    end
   end,
 })

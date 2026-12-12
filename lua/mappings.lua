@@ -4,11 +4,6 @@ require "nvchad.mappings"
 
 local map = vim.keymap.set
 
--- map("n", ";", ":", { desc = "CMD enter command mode" })
--- map("i", "jk", "<ESC>")
-
--- map({ "n", "i", "v" }, "<C-s>", "<cmd> w <cr>")
-
 -- mouse users + nvimtree users!
 map({ "n", "v" }, "<RightMouse>", function()
   require("menu.utils").delete_old_menus()
@@ -35,10 +30,9 @@ end, { desc = "Floating diagnostic" })
 -- Move line(s)
 map("n", "<A-Up>", "ddkP", {desc = "Move line up"} )
 map("n", "<A-Down>", "ddp", {desc = "Move line down"} )
-map("v", "<A-Up>", ":m-2<CR>gv=gv", { desc = "Move line up" })
-map("v", "<A-Down>", ":m'>+<CR>gv=gv", { desc = "Move line down" })
-
--- map("i", "<C-BS>", "<C-w>", { desc = "Delete word" })
+-- <Esc> first so '< '> are set; <cmd> avoids CmdlineEnter (statusline flicker)
+map("v", "<A-Up>", "<Esc><cmd>'<,'>m '<-2<CR>gv=gv", { desc = "Move line up" })
+map("v", "<A-Down>", "<Esc><cmd>'<,'>m '>+1<CR>gv=gv", { desc = "Move line down" })
 
 -- Change windows
 map("n", "<leader><leader>", "<C-W><C-W>", { desc = "Previous window" })
@@ -46,7 +40,7 @@ map("n", "<leader><leader>", "<C-W><C-W>", { desc = "Previous window" })
 -- Close LSP popups (hover, diagnostics) and clear search highlights
 map("n", "<Esc>", function()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
-    if vim.w[win].lsp_floating_bufnr and vim.api.nvim_win_is_valid(win) then
+    if vim.w[win].lsp_floating_bufnr then
       vim.api.nvim_win_close(win, true)
     end
   end
@@ -58,12 +52,15 @@ map("n", "<Esc>", function()
   vim.cmd.redrawstatus()
 end, { desc = "Close popups, cancel llama instruct, clear highlights" })
 
--- Make :Q and :Qa behave like :q and :qa
-vim.cmd('cnoreabbrev Q q')
-vim.cmd('cnoreabbrev Qa qa')
+-- :Q/:Qa -> :q/:qa, only when it's the whole ":" command (not in searches etc.)
+for typo, cmd in pairs { Q = "q", Qa = "qa" } do
+  map("ca", typo, function()
+    return (vim.fn.getcmdtype() == ":" and vim.fn.getcmdline() == typo) and cmd or typo
+  end, { expr = true })
+end
 
 -- Toggle wrap
-map("n", "<leader>z", ":set wrap!<CR>", { desc = "Toggle wrap" })
+map("n", "<leader>z", "<cmd>set wrap!<CR>", { desc = "Toggle wrap" })
 
 -- Ease navigation in long wrapped lines
 map("n", "<Up>", "gk", { desc = "Navigate display line up" })
@@ -83,11 +80,6 @@ map({ "n", "v" }, "<C-LeftMouse>", function()
   vim.api.nvim_win_set_cursor(pos.winid, { pos.line, math.max(pos.column - 1, 0) })
   vim.lsp.buf.definition()
 end, { desc = "LSP go to definition (Ctrl-click)" })
-
--- remap = false (noremap) sends the raw key through *without* re-running
--- user mappings, so this falls through to the builtin multicursor toggle
--- instead of recursing into the override above.
--- map("n", "<C-S-LeftMouse>", "<C-LeftMouse>", { desc = "Toggle multicursor (Ctrl-Shift-click)", remap = false })
 
 map("n", "<leader>mc", function()
   vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace "nvim.multicursor", 0, -1)

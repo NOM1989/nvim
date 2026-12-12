@@ -8,7 +8,6 @@ return {
     opts = require "configs.conform",
   },
 
-  -- These are some examples, uncomment them if you want to see them work!
   {
     "neovim/nvim-lspconfig",
     -- Must use `config` here over `require`.
@@ -161,16 +160,8 @@ return {
   -- },
 
   -- Disable an NvChad default
-  {
-    "lukas-reineke/indent-blankline.nvim",
-    main = "ibl",
-    ---@module "ibl"
-    ---@type ibl.config
-    opts = {},
-    enabled = false,
-  },
+  { "lukas-reineke/indent-blankline.nvim", enabled = false },
 
-  -- lazy.nvim
   {
     "folke/snacks.nvim",
     priority = 1000,
@@ -190,7 +181,7 @@ return {
     },
     keys = {
       {
-        "<space>l",
+        "<leader>l",
         function()
           require("snacks").lazygit.open()
         end,
@@ -203,11 +194,7 @@ return {
     "kylechui/nvim-surround",
     version = "^3.0.0", -- Use for stability; omit to use `main` branch for the latest features
     event = "VeryLazy",
-    config = function()
-      require("nvim-surround").setup {
-        -- Configuration here, or leave empty to use defaults
-      }
-    end,
+    opts = {},
   },
 
   -- {
@@ -407,9 +394,7 @@ return {
     "serhez/bento.nvim",
     event = "BufEnter",
     config = function()
-      require("bento").setup {
-        -- your config options here
-      }
+      require("bento").setup {}
 
       local api = require "bento.api"
 

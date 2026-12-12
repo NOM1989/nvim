@@ -11,92 +11,20 @@ require("nvchad.configs.lspconfig").defaults()
 --   "sqlls",
 -- }
 
+-- Per-server settings live in after/lsp/<name>.lua
 local servers = {
-  html = {},
-  cssls = {},
-  lua_ls = {},
-  bashls = {},
-  -- Nix (formatting is alejandra via conform)
-  nil_ls = {},
-
-  -- pyright = {
-  --   settings = {
-  --     pyright = {
-  --       -- Using Ruff's import organiser instead
-  --       disableOrganizeImports = true,
-  --       disableTaggedHints = false,
-  --     },
-  --   },
-  -- },
-  ty = {},
-  ruff = {}, -- see after/lsp/ruff.lua
-
-  jdtls = {
-    -- Course code has no build file, so root on nvim's cwd (open nvim inside the
-    -- program folder, e.g. ch6_light) so sibling packages like gmaths resolve.
-    -- The default would fall back to .git and root at the top of the repo.
-    root_dir = function(bufnr, on_dir)
-      local build_markers = { "pom.xml", "build.gradle", "build.gradle.kts", "gradlew", "mvnw" }
-      on_dir(vim.fs.root(bufnr, build_markers) or vim.fn.getcwd())
-    end,
-    -- jdtls >= 1.63 needs Java 25 to run itself (exits with code 13 on 21).
-    -- Only the server process uses this; the launcher falls back to `java` if it's missing.
-    cmd_env = { JAVA_HOME = "/usr/lib/jvm/java-25-openjdk-amd64" },
-    settings = {
-      java = {
-        configuration = {
-          -- Still compile/check course code against the system JDK 21
-          runtimes = {
-            { name = "JavaSE-21", path = "/usr/lib/jvm/java-21-openjdk-amd64", default = true },
-          },
-        },
-        project = {
-          -- Jars for build-file-less projects (VSCode's "Configure Classpath")
-          referencedLibraries = { vim.fn.expand "~/jogl26/jogamp-fat.jar" },
-          -- Without this jdtls guesses gmaths/ is its own source root, which
-          -- breaks `import gmaths.*`. The root itself holds the default package.
-          sourcePaths = { "." },
-        },
-      },
-    },
-  },
-
-  glsl_analyzer = {},
-
-  ruby_lsp = {
-    init_options = {
-      -- Use the RuboCop/Standard pinned in the project's Gemfile
-      formatter = "auto",
-      -- "rubocop" hands linting to RuboCop's own add-on, which reports
-      -- diagnostics against stale text after edits (bogus offenses / cop
-      -- crashes until restart). ruby-lsp's built-in integration stays in sync.
-      linters = { "rubocop_internal" },
-      addonSettings = {
-        ["Ruby LSP Rails"] = { enablePendingMigrationsPrompt = false },
-      },
-    },
-  },
-
-  -- ERB-aware HTML (npm i -g @herb-tools/language-server)
-  herb_ls = {},
+  "html",
+  "cssls",
+  "lua_ls",
+  "bashls",
+  "nil_ls", -- Nix (formatting is alejandra via conform)
+  "ty",
+  "ruff",
+  "jdtls",
+  "glsl_analyzer",
+  "ruby_lsp",
+  "herb_ls", -- ERB-aware HTML (npm i -g @herb-tools/language-server)
 }
-
--- Custom config --
-
-vim.api.nvim_create_autocmd("LspAttach", {
-  group = vim.api.nvim_create_augroup("lsp_attach_disable_ruff_hover", { clear = true }),
-  callback = function(args)
-    local client = vim.lsp.get_client_by_id(args.data.client_id)
-    if client == nil then
-      return
-    end
-    if client.name == "ruff" then
-      -- Disable hover in favor of ty
-      client.server_capabilities.hoverProvider = false
-    end
-  end,
-  desc = "LSP: Disable hover capability from Ruff",
-})
 
 -- Diagnostic display --
 
@@ -114,17 +42,25 @@ local virtual_text_hl = {
   [severity.HINT] = "DiagnosticVirtualTextHint",
 }
 
-local function styled_hl(base, suffix, attrs)
-  local name = base .. suffix
-  local hl = vim.api.nvim_get_hl(0, { name = base, link = false })
-  vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", hl, attrs))
-  return name
+-- <hl>Emphasis (bold) / <hl>Source (italic) variants; rebuilt when the theme changes
+local function define_styled_hls()
+  for _, base in pairs(virtual_text_hl) do
+    local hl = vim.api.nvim_get_hl(0, { name = base, link = false })
+    vim.api.nvim_set_hl(0, base .. "Emphasis", vim.tbl_extend("force", hl, { bold = true }))
+    vim.api.nvim_set_hl(0, base .. "Source", vim.tbl_extend("force", hl, { italic = true }))
+  end
 end
+define_styled_hls()
+
+local hl_group = vim.api.nvim_create_augroup("user_styled_diagnostic_hls", { clear = true })
+vim.api.nvim_create_autocmd("ColorScheme", { group = hl_group, callback = define_styled_hls })
+-- base46 theme switches don't fire ColorScheme
+vim.api.nvim_create_autocmd("User", { group = hl_group, pattern = "NvThemeReload", callback = define_styled_hls })
 
 -- `quoted` names in bold, [source] in italics
 local function message_chunks(diagnostic)
   local hl = virtual_text_hl[diagnostic.severity]
-  local bold = styled_hl(hl, "Emphasis", { bold = true })
+  local bold = hl .. "Emphasis"
   local text = diagnostic.message:match("[^\n]*"):gsub("%.%s*$", "")
 
   local chunks = {}
@@ -141,7 +77,7 @@ local function message_chunks(diagnostic)
   end
 
   if diagnostic.source then
-    local italic = styled_hl(hl, "Source", { italic = true })
+    local italic = hl .. "Source"
     table.insert(chunks, { " ", hl })
     table.insert(chunks, { "[" .. diagnostic.source:gsub("%.$", "") .. "]", italic })
   end
@@ -206,9 +142,4 @@ vim.diagnostic.config {
 }
 -- End of diagnostic display
 
--- Config must come before enable: once nvim has started, enable() immediately
--- attaches to open buffers, so the server would launch without these opts.
-for name, opts in pairs(servers) do
-  vim.lsp.config(name, opts)
-  vim.lsp.enable(name)
-end
+vim.lsp.enable(servers)
