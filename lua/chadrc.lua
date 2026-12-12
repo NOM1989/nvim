@@ -18,9 +18,12 @@ M.base46 = {
   hl_override = {
     WinBar = { bg = "statusline_bg" },
     WinBarNC = { bg = "statusline_bg", fg = "grey_fg" },
+    St_file = { fg = "black", bg = "nord_blue", bold = true },
+    St_file_sep = { fg = "nord_blue", bg = "lightbg" },
   },
 
   hl_add = {
+    St_lightbg_sep = { fg = "lightbg", bg = "statusline_bg" },
     llama_hl_fim_hint = { fg = "grey_fg", italic = true },
     llama_hl_fim_info = { fg = "light_grey" },
   },
@@ -81,8 +84,90 @@ M.ui = {
     },
   },
   statusline = {
-    order = { "file", "git", "%=", "lsp_msg", "%=", "diagnostics", "lsp", "cwd", "file_pct" },
+    order = {
+      "file",
+      "cwd",
+      "git",
+      "recording",
+      "%=",
+      "lsp_msg",
+      "%=",
+      "showcmd",
+      "search",
+      "diagnostics",
+      "lsp",
+      "file_pct",
+    },
     modules = {
+      recording = function()
+        local register = vim.fn.reg_recording()
+        if register ~= "" then
+          return "@" .. register
+        end
+        return ""
+      end,
+
+      search = function()
+        if vim.v.hlsearch == 0 then
+          return ""
+        end -- only while search highlight is active
+
+        local ok, r = pcall(vim.fn.searchcount)
+        if not ok or vim.tbl_isempty(r) then
+          return ""
+        end
+
+        -- strip regex noise from */# searches; %% so statusline doesn't parse it
+        local pat = vim.fn.getreg("/"):gsub("\\[<>vVcC]", "")
+        if vim.fn.strchars(pat) > 20 then
+          pat = vim.fn.strcharpart(pat, 0, 19) .. "…"
+        end
+        pat = pat:gsub("%%", "%%%%")
+        if r.incomplete == 1 then -- timed out
+          return string.format("%%#St_gitIcons#%s [?/??]", pat)
+        elseif r.incomplete == 2 then -- max count exceeded
+          if r.total > r.maxcount and r.current > r.maxcount then
+            return string.format("%%#St_gitIcons#%s [>%d/>%d]", pat, r.current, r.total)
+          elseif r.total > r.maxcount then
+            return string.format("%%#St_gitIcons#%s [%d/>%d]", pat, r.current, r.total)
+          end
+        end
+        return string.format("%%#St_gitIcons#%s [%d/%d]", pat, r.current, r.total)
+      end,
+
+      cwd = function()
+        if vim.o.columns <= 85 then
+          return ""
+        end
+        local name = vim.uv.cwd()
+        name = name:match "([^/\\]+)[/\\]*$" or name
+        return "%#St_cwd_text# 󰉋 " .. name .. " %#St_lightbg_sep#"
+      end,
+
+      -- Language servers, then linters (servers without go-to-definition, e.g. ruff)
+      lsp = function()
+        local bufnr = require("nvchad.stl.utils").stbufnr()
+        local servers, linters = {}, {}
+        for _, client in ipairs(vim.lsp.get_clients { bufnr = bufnr }) do
+          local group = client:supports_method("textDocument/definition", bufnr) and servers or linters
+          table.insert(group, client.name)
+        end
+
+        local wide = vim.o.columns > 100
+        local parts = {}
+        local function add(icon, gap, names)
+          if #names > 0 then
+            table.insert(parts, icon .. (wide and gap .. table.concat(names, ", ") or ""))
+          end
+        end
+        add("\u{f085}", "  ", servers)
+        add("·", " ", linters)
+        local out = #parts > 0 and " " .. table.concat(parts, " ") .. " " or ""
+        return out ~= "" and "%#St_Lsp#" .. out or ""
+      end,
+
+      showcmd = "%#St_gitIcons#%S ",
+
       -- File path relative to the project (cwd), showing at most the two
       -- parent directories, e.g. source/source/file; just the name at the root
       file = function()
@@ -99,7 +184,7 @@ M.ui = {
 
         return "%#St_file# " .. icon .. " " .. name .. " %#St_file_sep#" .. sep_r
       end,
-      file_pct = "%#St_pos_sep#%#St_pos_icon# %#St_pos_text# %p%% ",
+      file_pct = "%#St_lightbg_sep#%#St_pos_text# %p%% ",
     },
   },
 }

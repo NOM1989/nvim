@@ -4,8 +4,11 @@ local o = vim.o
 
 o.number = true
 o.relativenumber = true
-
 o.scrolloff = 7
+
+o.winborder = "rounded"
+
+o.confirm = true
 
 local g = vim.g
 if g.neovide then
@@ -25,10 +28,9 @@ autocmd({ 'VimLeave', 'VimSuspend' }, {
 
 o.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,terminal"
 
-o.winborder = "rounded"
-
 -- Hide the command line until it's used, and have it take the statusline's row while active
 o.cmdheight = 0
+o.showcmdloc = "statusline"
 autocmd("CmdlineEnter", {
   callback = function()
     o.laststatus = 0

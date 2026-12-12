@@ -125,7 +125,7 @@ end
 local function message_chunks(diagnostic)
   local hl = virtual_text_hl[diagnostic.severity]
   local bold = styled_hl(hl, "Emphasis", { bold = true })
-  local text = diagnostic.message
+  local text = diagnostic.message:match("[^\n]*"):gsub("%.%s*$", "")
 
   local chunks = {}
   local pos = 1

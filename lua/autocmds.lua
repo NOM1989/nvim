@@ -42,3 +42,20 @@ vim.api.nvim_create_autocmd("BufDelete", {
     end)
   end,
 })
+
+-- Keep statusline recording/search modules current
+autocmd("RecordingEnter", { command = "redrawstatus" })
+autocmd("RecordingLeave", {
+  callback = function()
+    vim.schedule(function()
+      vim.cmd.redrawstatus()
+    end)
+  end,
+})
+autocmd("CursorMoved", {
+  callback = function()
+    if vim.v.hlsearch == 1 then
+      vim.cmd.redrawstatus()
+    end
+  end,
+})

@@ -55,6 +55,7 @@ map("n", "<Esc>", function()
     vim.fn["llama#inst_cancel"]()
   end
   vim.cmd "nohlsearch"
+  vim.cmd.redrawstatus()
 end, { desc = "Close popups, cancel llama instruct, clear highlights" })
 
 -- Make :Q and :Qa behave like :q and :qa
