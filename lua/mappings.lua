@@ -28,11 +28,35 @@ map("n", "ff", function()
 end, { desc = "Floating diagnostic" })
 
 -- Move line(s)
-map("n", "<A-Up>", "ddkP", {desc = "Move line up"} )
-map("n", "<A-Down>", "ddp", {desc = "Move line down"} )
+map("n", "<A-Up>", "ddkP", { desc = "Move line up" })
+map("n", "<A-Down>", "ddp", { desc = "Move line down" })
 -- <Esc> first so '< '> are set; <cmd> avoids CmdlineEnter (statusline flicker)
 map("v", "<A-Up>", "<Esc><cmd>'<,'>m '<-2<CR>gv=gv", { desc = "Move line up" })
 map("v", "<A-Down>", "<Esc><cmd>'<,'>m '>+1<CR>gv=gv", { desc = "Move line down" })
+
+-- Screenshot selection with freeze, then annotate in swappy
+map("v", "<leader>sc", function()
+  vim.cmd "normal! \27" -- leave visual so '< '> are set
+  local lines = vim.api.nvim_buf_get_lines(0, vim.fn.line "'<" - 1, vim.fn.line "'>", false)
+  local ft = vim.bo.filetype
+  local tmp = vim.fn.tempname() .. ".png"
+  local cmd = { "freeze", "--theme", "tokyonight-moon", "--padding", "10,20,10,10", "--output", tmp }
+  if ft ~= "" then
+    vim.list_extend(cmd, { "--language", ({ typescriptreact = "typescript" })[ft] or ft })
+  end
+  vim.system(cmd, { stdin = lines }, function(res)
+    local f = res.code == 0 and io.open(tmp, "rb")
+    if not f then
+      return vim.schedule(function()
+        vim.notify("freeze failed: " .. vim.trim(res.stdout .. res.stderr), vim.log.levels.WARN)
+      end)
+    end
+    local png = f:read "a"
+    f:close()
+    os.remove(tmp)
+    vim.system({ "swappy", "-f", "-" }, { stdin = png, detach = true })
+  end)
+end, { desc = "Screenshot selection" })
 
 -- Change windows
 map("n", "<leader><leader>", "<C-W><C-W>", { desc = "Previous window" })
