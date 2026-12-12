@@ -34,13 +34,38 @@ map("n", "<A-Down>", "ddp", { desc = "Move line down" })
 map("v", "<A-Up>", "<Esc><cmd>'<,'>m '<-2<CR>gv=gv", { desc = "Move line up" })
 map("v", "<A-Down>", "<Esc><cmd>'<,'>m '>+1<CR>gv=gv", { desc = "Move line down" })
 
+-- Strip trailing spaces, outer blank lines
+local function dedent(lines)
+  lines = vim.tbl_map(function(l)
+    return (l:gsub("%s+$", ""))
+  end, lines)
+  while lines[1] == "" do
+    table.remove(lines, 1)
+  end
+  while lines[#lines] == "" do
+    table.remove(lines)
+  end
+  local min = math.huge
+  for _, l in ipairs(lines) do
+    if l ~= "" then -- blank lines don't count towards the common indent
+      min = math.min(min, #l:match "^%s*")
+    end
+  end
+  return vim.tbl_map(function(l)
+    return l:sub(min + 1)
+  end, lines)
+end
+
 -- Screenshot selection with freeze, then annotate in swappy
 map("v", "<leader>sc", function()
   vim.cmd "normal! \27" -- leave visual so '< '> are set
-  local lines = vim.api.nvim_buf_get_lines(0, vim.fn.line "'<" - 1, vim.fn.line "'>", false)
+  local lines = dedent(vim.api.nvim_buf_get_lines(0, vim.fn.line "'<" - 1, vim.fn.line "'>", false))
+  if #lines == 0 then
+    return vim.notify("Nothing to screenshot", vim.log.levels.WARN)
+  end
   local ft = vim.bo.filetype
   local tmp = vim.fn.tempname() .. ".png"
-  local cmd = { "freeze", "--theme", "tokyonight-moon", "--padding", "10,20,10,10", "--output", tmp }
+  local cmd = { "freeze", "--theme", "tokyonight-moon", "--padding", "17,20,0,17", "--output", tmp }
   if ft ~= "" then
     vim.list_extend(cmd, { "--language", ({ typescriptreact = "typescript" })[ft] or ft })
   end
